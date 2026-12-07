@@ -14,6 +14,13 @@
 
 使用 JDK 8 构建。在已由 Git 忽略的 `signing.properties` 中配置 `signing.keyId`、`signing.password` 和 `signing.secretKeyRingFile`。远端发布使用 Central Portal 生成的用户令牌，通过本地属性 `ossrhUsername` 和 `ossrhPassword` 提供。
 
+发布地址可通过本地属性 `releasesRepository` 和 `snapshotsRepository` 覆盖。默认值如下，每条属性单独一行，行尾直接写 `/`。[正式版地址](https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/#configuring-the-repository) · [快照地址](https://central.sonatype.org/publish/publish-portal-snapshots/#publishing-via-other-methods)
+
+```properties
+releasesRepository=https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/
+snapshotsRepository=https://central.sonatype.com/repository/maven-snapshots/
+```
+
 ```powershell
 .\gradlew.bat check publishToMavenLocal
 .\gradlew.bat publishMavenPublicationToCentralRepository

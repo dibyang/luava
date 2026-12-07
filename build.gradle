@@ -150,6 +150,10 @@ artifacts {
 }
 
 def snapshotVersion = project.version.toString().endsWith('-SNAPSHOT')
+def releasesRepository = findProperty('releasesRepository')
+    ?: 'https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/'
+def snapshotsRepository = findProperty('snapshotsRepository')
+    ?: 'https://central.sonatype.com/repository/maven-snapshots/'
 
 publishing {
   publications {
@@ -185,9 +189,7 @@ publishing {
   repositories {
     maven {
       name = 'central'
-      url = snapshotVersion
-          ? 'https://central.sonatype.com/repository/maven-snapshots/'
-          : 'https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/'
+      url = snapshotVersion ? snapshotsRepository : releasesRepository
       credentials {
       }
     }
@@ -224,11 +226,11 @@ uploadArchives {
     mavenDeployer {
       beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
 
-      repository(url: "https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/") {
+      repository(url: releasesRepository) {
         authentication(userName: findProperty("ossrhUsername")?:"", password: findProperty("ossrhPassword")?:"")
       }
 
-      snapshotRepository(url: "https://s01.oss.sonatype.org/content/repositories/snapshots/") {
+      snapshotRepository(url: snapshotsRepository) {
         authentication(userName: findProperty("ossrhUsername")?:"", password: findProperty("ossrhPassword")?:"")
       }
 
