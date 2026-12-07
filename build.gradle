@@ -7,19 +7,12 @@ buildscript {
   dependencies {
     classpath 'net.researchgate:gradle-release:2.6.0'
   }
-  //skip Test tasks
-  gradle.taskGraph.whenReady {
-    tasks.each { task ->
-      if (task.name.contains("test")) {
-        task.enabled = false
-      }
-    }
-  }
 }
 
 apply plugin: 'java'
 apply plugin: 'java-library'
 apply plugin: 'maven'
+apply plugin: 'maven-publish'
 apply plugin: 'signing'
 apply plugin: 'net.researchgate.release'
 
@@ -154,6 +147,75 @@ javadoc {
 // 并将它们与项目 jar 本身一起连接到 artifacts 集合中：
 artifacts {
   archives javadocJar, sourcesJar
+}
+
+def snapshotVersion = project.version.toString().endsWith('-SNAPSHOT')
+
+publishing {
+  publications {
+    maven(MavenPublication) {
+      from components.java
+      artifact sourcesJar
+      artifact javadocJar
+      pom {
+        name = 'luava'
+        description = 'the LoongStore util library'
+        url = 'https://github.com/dibyang/luava'
+        licenses {
+          license {
+            name = 'The Apache License, Version 2.0'
+            url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+          }
+        }
+        developers {
+          developer {
+            id = 'yangzj'
+            name = 'Yang zhijian'
+            email = '3227817@qq.com'
+          }
+        }
+        scm {
+          url = 'https://github.com/dibyang/luava'
+          connection = 'scm:git:https://github.com/dibyang/luava.git'
+          developerConnection = 'scm:git:https://github.com/dibyang/luava.git'
+        }
+      }
+    }
+  }
+  repositories {
+    maven {
+      name = 'central'
+      url = snapshotVersion
+          ? 'https://central.sonatype.com/repository/maven-snapshots/'
+          : 'https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/'
+      credentials {
+      }
+    }
+  }
+}
+
+// 延续旧版只发布 Maven POM 的依赖解析行为。
+tasks.named('generateMetadataFileForMavenPublication') {
+  enabled = false
+}
+
+signing.sign publishing.publications.maven
+tasks.named('signMavenPublication') {
+  required = !snapshotVersion
+}
+
+// 本地构建和 Maven 本地安装无需 Central Portal 凭据。
+gradle.taskGraph.whenReady { taskGraph ->
+  def centralPublish = taskGraph.allTasks.find { it.name == 'publishMavenPublicationToCentralRepository' }
+  if (centralPublish != null) {
+    String username = findProperty('ossrhUsername')
+    String password = findProperty('ossrhPassword')
+    if (!username?.trim() || !password?.trim()) {
+      throw new GradleException('请在本地 Gradle 属性中设置 Central Portal 用户令牌 ossrhUsername 和 ossrhPassword。')
+    }
+    centralPublish.repository.credentials.username = username
+    centralPublish.repository.credentials.password = password
+  }
 }
 
 
